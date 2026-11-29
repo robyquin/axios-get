@@ -12,6 +12,7 @@ import sys
 import os
 from pathlib import Path
 import re
+import webbrowser
 
 import tkinter as tk
 from tkinter import ttk, scrolledtext
@@ -117,6 +118,56 @@ class ApplicationGUI:
         # Controllo periodico della coda
         self.root.after(100, self.check_events)
 
+    def rendi_link_cliccabili(self, text_widget: scrolledtext.ScrolledText):
+        """Rende cliccabile il link.
+
+        :param text_widget: log_text
+        :type text_widget: scrolledtext.ScrolledText
+        """
+        text_widget.tag_config("hyperlink", foreground="blue", underline=True)
+        text_widget.tag_bind("hyperlink", "<Enter>", lambda e: text_widget.config(cursor="hand2"))
+        text_widget.tag_bind("hyperlink", "<Leave>", lambda e: text_widget.config(cursor=""))
+
+        text_widget.tag_bind("hyperlink", "<Button-1>", lambda e: self.gestisci_click_link(e, text_widget))
+
+        pattern_url = r"https?://[^\s]+"
+        posizione_inizio = "1.0"
+        lunghezza_match = tk.IntVar()
+
+        while True:
+            posizione_inizio = text_widget.search(
+                pattern_url,
+                posizione_inizio,
+                stopindex="end",
+                regexp=True,
+                count=lunghezza_match
+            )
+
+            if not posizione_inizio:
+                break
+
+            posizione_fine = f"{posizione_inizio}+{lunghezza_match.get()}c"
+
+            text_widget.tag_add("hyperlink", posizione_inizio, posizione_fine)
+
+            posizione_inizio = posizione_fine
+
+    def gestisci_click_link(self, event: object, text_widget: scrolledtext.ScrolledText):
+        """Gestisce il click su un link aprendo il browser.
+
+        :param event: Evento Click
+        :type event: object
+        :param text_widget: log_text
+        :type text_widget: scrolledtext.ScrolledText
+        """
+        indice_click = text_widget.index(f"@{event.x},{event.y}")
+
+        intervallo = text_widget.tag_prevrange("hyperlink", f"{indice_click}+1c")
+
+        if intervallo:
+            url = text_widget.get(intervallo[0], intervallo[1])
+            webbrowser.open_new(url)
+
     def start(self):
         """Avvia il processo di elaborazione."""
 
@@ -190,6 +241,9 @@ class ApplicationGUI:
                     self.log_text.tag_add(tag, start, end)
 
             self.log_text.see("end")
+
+            self.rendi_link_cliccabili(self.log_text)
+
             self.log_text.config(state="disabled")
 
         self.root.after(100, self.check_events)
