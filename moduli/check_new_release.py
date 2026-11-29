@@ -18,8 +18,8 @@ from .logging_config import log
 class CheckNewRelease():
     """Classe che permette di controllare l'ultima release disponibile.
 
-    :param version: versione attuale
-    :type version: str
+    :param versione_in_exec: versione attuale
+    :type versione_in_exec: str
     """
 
     def __init__(self, versione_in_exec: str = "0.0.0"):
@@ -27,14 +27,14 @@ class CheckNewRelease():
         self.STATE_FILE = self.CONFIG_DIR / "last-check.json"
         self.CHECK_INTERVAL_HOURS = 24  # Intervallo tra i check
         self.last_check_status = {
-            'last_check': (datetime.now() -  timedelta(hours=self.CHECK_INTERVAL_HOURS)).strftime("%Y-%m-%d"),
+            'last_check': (datetime.now() - timedelta(hours=self.CHECK_INTERVAL_HOURS)).strftime("%Y-%m-%d"),
             'checked_release': versione_in_exec
         }
 
         exists_new_release = False
         show_notifica = False
 
-        #carico l'ultimo check se esiste
+        # carico l'ultimo check se esiste
         self.load_last_check_status()
 
         # Controlla se è il momento di fare il check
@@ -50,7 +50,7 @@ class CheckNewRelease():
         else:
             log.debug(f"Check delle release saltato (prossimo: {next_check.strftime('%d/%m/%Y')})")
 
-        if (self.last_check_status.get('checked_release') != versione_in_exec):
+        if (ReleaseVersion(self.last_check_status.get('checked_release')) > (ReleaseVersion(versione_in_exec))):
             show_notifica = True
 
         if show_notifica:
@@ -109,16 +109,10 @@ class CheckNewRelease():
                 if latest_tag.startswith('v'):
                     latest_tag = latest_tag[1:]
 
-                latest_tag_version = latest_tag.split(".")
-                this_version = current_version.split(".")
                 test_version = False
-                for i in range(0, min(len(this_version), len(latest_tag_version))):
-                    if (latest_tag_version[i] > this_version[i]):
-                        test_version = True
-                    elif (latest_tag_version[i] < this_version[i]):
-                        break
 
-                if (test_version):
+                if (ReleaseVersion(latest_tag) > ReleaseVersion(current_version)):
+                    test_version = True
                     self.last_check_status['checked_release'] = latest_tag
                 else:
                     self.last_check_status['checked_release'] = current_version
@@ -137,3 +131,54 @@ class CheckNewRelease():
             log.error(f"CheckNewRelease - Errore: {e}")
             self.last_check_status['checked_release'] = current_version
             return False
+
+
+class ReleaseVersion():
+    """
+    Classe che definisce relazioni booleane tra Versioni.
+
+    :param version: versione
+    :type version: str
+    """
+
+    def __init__(self, version: str):
+        self.rv = version.split(".")
+
+    def __eq__(self, value: object) -> bool:
+        test = False
+        if (isinstance(value, type(self))):
+            test = True
+            for i in range(0, min(len(self.rv), len(value.rv))):
+                if (self.rv[i] != value.rv[i]):
+                    test = False
+                    break
+        return test
+
+    def __gt__(self, value: object) -> bool:
+        test = False
+        if (isinstance(value, type(self))):
+            for i in range(0, min(len(self.rv), len(value.rv))):
+                if (self.rv[i] > value.rv[i]):
+                    test = True
+                elif (self.rv[i] < value.rv[i]):
+                    break
+        return test
+
+    def __lt__(self, value: object) -> bool:
+        test = False
+        if (isinstance(value, type(self))):
+            for i in range(0, min(len(self.rv), len(value.rv))):
+                if (self.rv[i] < value.rv[i]):
+                    test = True
+                elif (self.rv[i] > value.rv[i]):
+                    break
+        return test
+
+    def __ge__(self, value) -> bool:
+        return (self > value or self == value)
+
+    def __le__(self, value) -> bool:
+        return (self < value or self == value)
+
+    def __ne__(self, value) -> bool:
+        return (not self == value)
