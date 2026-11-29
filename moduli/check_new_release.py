@@ -46,7 +46,7 @@ class CheckNewRelease():
         versione_ultima = version
         if (status_check):
             # Esegui il check
-            log.debug("🔍 Controllo nuove release su GitHub...")
+            log.debug("Controllo nuove release su GitHub...")
             checked_new_release, versione_ultima, errore = self.check_new_release(version)
 
         if (not checked_new_release and self.last_check.get('checked_release', version) != version):
