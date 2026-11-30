@@ -162,7 +162,8 @@ def run_axios_get_compiti(DIR: str):
     :raises FileNotFoundError: Se il file di configurazione non esiste
     """
 
-    CheckNewRelease(__version__)
+    CNR = CheckNewRelease(__version__)
+    CNR.run_check()
 
     if (os.path.exists(os.path.join(DIR, "credenziali.yml"))):
         with open(os.path.join(DIR, "credenziali.yml"), "r", encoding="utf-8") as file:

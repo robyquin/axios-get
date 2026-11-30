@@ -27,15 +27,25 @@ class CheckNewRelease():
         self.STATE_FILE = self.CONFIG_DIR / "last-check.json"
         self.CHECK_INTERVAL_HOURS = 24  # Intervallo tra i check
         self.last_check_status = {
+            'current_version': versione_in_exec,
             'last_check': (datetime.now() - timedelta(hours=self.CHECK_INTERVAL_HOURS)).strftime("%Y-%m-%d"),
             'checked_release': versione_in_exec
         }
 
+    def run_check(self):
+        """Esegue in check."""
+
+        versione_in_exec = self.last_check_status['current_version']
         exists_new_release = False
         show_notifica = False
 
         # carico l'ultimo check se esiste
         self.load_last_check_status()
+
+        if (ReleaseVersion(self.last_check_status.get('current_version')) < (ReleaseVersion(versione_in_exec))):
+            log.debug(f"Hai aggiornato da v{self.last_check_status.get('current_version')} a {versione_in_exec}")
+            self.last_check_status['current_version'] = versione_in_exec
+            self.save_current_check_status()
 
         # Controlla se è il momento di fare il check
         last_check = datetime.strptime(self.last_check_status['last_check'], "%Y-%m-%d")

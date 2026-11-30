@@ -20,6 +20,7 @@ import difflib
 import requests
 
 from . import lib_notifica
+from . import check_new_release
 from .logging_config import log
 
 
@@ -560,6 +561,10 @@ class LibAxiosFamiglia():
             modifiche.append("<i>Materiale Didattico</i>")
 
         linee_notifica.append(f"<hr>\n<p style=\"font-size: 11px\">Aggiornamento del {oggi_long} con modifiche su {" e su ".join(modifiche)}</p>")
+        CNR = check_new_release.CheckNewRelease()
+        CNR.load_last_check_status()
+        if (check_new_release.ReleaseVersion(CNR.last_check_status['checked_release']) > check_new_release.ReleaseVersion(CNR.last_check_status['current_version'])):
+            linee_notifica.append(f"<hr><p style=\"font-size: 11px; line-height: 1; display: table; margin: 0 auto; padding: 8px 16px; border-radius: 20px; background-color: #E6F4EA; color: #137333; font-weight: bold; text-align: center;\">La release v{CNR.last_check_status['checked_release']} è ora disponibile su <a href='https://github.com/robyquin/axios-get/releases/tag/v{CNR.last_check_status['checked_release']}'>GitHub</a></p>")
         linee_notifica.append("<hr><p style=\"font-size: 11px; text-align: center\">⚡ Generato automaticamente da <a href='https://github.com/robyquin/axios-get'>Axios-Get</a> - Open Source (MIT)</p>")
         linee_notifica.append("</body>")
         linee_notifica.append("</html>")
