@@ -12,6 +12,7 @@ from pathlib import Path
 from datetime import datetime, timedelta
 import requests
 
+from .release_version import ReleaseVersion
 from .logging_config import log
 
 
@@ -23,11 +24,11 @@ class CheckNewRelease():
     """
 
     def __init__(self, versione_in_exec: str = "0.0.0"):
+        self.__version__ = versione_in_exec
         self.CONFIG_DIR = Path.home() / ".config" / "axios-get"
         self.STATE_FILE = self.CONFIG_DIR / "last-check.json"
         self.CHECK_INTERVAL_HOURS = 24  # Intervallo tra i check
         self.last_check_status = {
-            'current_version': versione_in_exec,
             'last_check': (datetime.now() - timedelta(hours=self.CHECK_INTERVAL_HOURS)).strftime("%Y-%m-%d"),
             'checked_release': versione_in_exec
         }
@@ -35,17 +36,11 @@ class CheckNewRelease():
     def run_check(self):
         """Esegue in check."""
 
-        versione_in_exec = self.last_check_status['current_version']
         exists_new_release = False
         show_notifica = False
 
         # carico l'ultimo check se esiste
         self.load_last_check_status()
-
-        if (ReleaseVersion(self.last_check_status.get('current_version')) < (ReleaseVersion(versione_in_exec))):
-            log.debug(f"Hai aggiornato da v{self.last_check_status.get('current_version')} a {versione_in_exec}")
-            self.last_check_status['current_version'] = versione_in_exec
-            self.save_current_check_status()
 
         # Controlla se è il momento di fare il check
         last_check = datetime.strptime(self.last_check_status['last_check'], "%Y-%m-%d")
@@ -54,19 +49,19 @@ class CheckNewRelease():
         if (datetime.now() >= next_check):
             # Esegui il check
             log.debug("Controllo nuove release su GitHub...")
-            exists_new_release = self.check_new_release(versione_in_exec)
+            exists_new_release = self.check_new_release(self.__version__)
             show_notifica = exists_new_release
             self.save_current_check_status()
         else:
             log.debug(f"Check delle release saltato (prossimo: {next_check.strftime('%d/%m/%Y')})")
 
-        if (ReleaseVersion(self.last_check_status.get('checked_release')) > (ReleaseVersion(versione_in_exec))):
+        if (ReleaseVersion(self.last_check_status.get('checked_release')) > (ReleaseVersion(self.__version__))):
             show_notifica = True
 
         if show_notifica:
             log.info(f"NEWS: la release v{self.last_check_status['checked_release']} è ora disponibile su https://github.com/robyquin/axios-get/releases/tag/v{self.last_check_status['checked_release']}")
         else:
-            log.debug(f"Stai eseguendo l'ultima release: v{versione_in_exec}")
+            log.debug(f"Stai eseguendo l'ultima release: v{self.__version__}")
 
     def load_last_check_status(self):
         """Carica l'ultima data di check dal file."""
@@ -141,54 +136,3 @@ class CheckNewRelease():
             log.error(f"CheckNewRelease - Errore: {e}")
             self.last_check_status['checked_release'] = current_version
             return False
-
-
-class ReleaseVersion():
-    """
-    Classe che definisce relazioni booleane tra Versioni.
-
-    :param version: versione
-    :type version: str
-    """
-
-    def __init__(self, version: str):
-        self.rv = version.split(".")
-
-    def __eq__(self, value: object) -> bool:
-        test = False
-        if (isinstance(value, type(self))):
-            test = True
-            for i in range(0, min(len(self.rv), len(value.rv))):
-                if (self.rv[i] != value.rv[i]):
-                    test = False
-                    break
-        return test
-
-    def __gt__(self, value: object) -> bool:
-        test = False
-        if (isinstance(value, type(self))):
-            for i in range(0, min(len(self.rv), len(value.rv))):
-                if (self.rv[i] > value.rv[i]):
-                    test = True
-                elif (self.rv[i] < value.rv[i]):
-                    break
-        return test
-
-    def __lt__(self, value: object) -> bool:
-        test = False
-        if (isinstance(value, type(self))):
-            for i in range(0, min(len(self.rv), len(value.rv))):
-                if (self.rv[i] < value.rv[i]):
-                    test = True
-                elif (self.rv[i] > value.rv[i]):
-                    break
-        return test
-
-    def __ge__(self, value) -> bool:
-        return (self > value or self == value)
-
-    def __le__(self, value) -> bool:
-        return (self < value or self == value)
-
-    def __ne__(self, value) -> bool:
-        return (not self == value)
