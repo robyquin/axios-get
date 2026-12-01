@@ -19,6 +19,7 @@ import yaml
 
 from moduli.lib_axios_famiglia import LibAxiosFamiglia
 from moduli.logging_config import log
+from moduli.check_new_release import CheckNewRelease
 
 
 def format_yaml_with_comments(config: dict) -> str:
@@ -160,6 +161,9 @@ def run_axios_get_compiti(DIR: str):
 
     :raises FileNotFoundError: Se il file di configurazione non esiste
     """
+
+    CNR = CheckNewRelease(__version__)
+    CNR.run_check()
 
     if (os.path.exists(os.path.join(DIR, "credenziali.yml"))):
         with open(os.path.join(DIR, "credenziali.yml"), "r", encoding="utf-8") as file:
