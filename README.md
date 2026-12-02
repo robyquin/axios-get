@@ -279,6 +279,12 @@ Per lo scopo, si adottano due tipi di convenzione dipendente dal fatto che la no
   - `italic` per i nuovi **inserimenti**,
   - `italic+bold` per i **cambiamenti** su compiti già notificati.
 
+## Supporto
+
+Se questo progetto ti è utile, puoi donare un caffè:
+
+☕ [Dona un caffè su PayPal](https://paypal.me/quintilianiroberto)
+
 ## Licenza
 
 Questo progetto è concesso in licenza nei termini della licenza **MIT** (vedi il file `LICENSE` per i dettagli).
